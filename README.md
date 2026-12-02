@@ -6,8 +6,12 @@ Autor: Alexandre de Sousa Campos Menezes · Orientador: Prof. MSc. Laerte Jun Ta
 O trabalho estima, por Mínimos Quadrados Ordinários com erros-padrão de Newey-West, a associação entre o
 nível da meta da taxa Selic (defasada em 1, 3, 6, 9 e 12 meses) e o número mensal de operações de M&A
 anunciadas no Brasil entre janeiro de 2006 e dezembro de 2024 (228 meses, 2.225 operações).
-Resultado principal: coeficiente de −0,0493 na defasagem de seis meses, cerca de 4,8% menos operações por
-ponto percentual a mais na Selic.
+Resultado principal: coeficiente de −0,0493 na defasagem de seis meses, cerca de 4,4% menos operações por
+ponto percentual a mais na meta da Selic (4,8% por ponto da Selic em taxa contínua). A `tab_6_4` traz as duas
+medidas.
+
+No Quadro 2.1, a operação Arezzo–Soma usa a data do anúncio público (fev/2024), o comprador Arezzo&Co e a
+Selic desse mês; a FactSet a registra em jan/2024, e as estimações seguem a data da FactSet.
 
 ## Estrutura
 

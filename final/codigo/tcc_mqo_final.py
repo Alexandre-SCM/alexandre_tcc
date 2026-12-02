@@ -310,6 +310,10 @@ SETORES_PT = {"Finance": "Finanças", "Technology Services": "Serviços de tecno
 TIPOS_PT = {"Acquisition / Merger": "Aquisição ou fusão", "Majority Stake": "Participação majoritária",
             "Spinoff": "Cisão"}
 CASOS = [("2015-08", "HSBC"), ("2016-07", "CPFL"), ("2021-01", "Notre Dame"), ("2021-07", "V.tal"), ("2024-01", "Soma")]
+# Ajuste do Quadro 2.1: a FactSet registra o anúncio Arezzo–Soma em jan/2024, com o nome posterior do comprador
+# ("Azzas 2154"). O quadro adota a data do anúncio público (fev/2024) e o nome da época. A Selic acompanha o mês
+# ajustado. Só o quadro muda: o painel mensal e as estimações seguem a data registrada pela FactSet.
+AJUSTES_QUADRO_2_1 = {"2024-01": {"anuncio": "2024-02", "comprador": "Arezzo&Co"}}
 SERIES_ESTAC = [("ln(MA)", "log_N_MA"), ("Selic (nível)", "Meta_log"), ("Variação da Selic", "dMeta_log"),
                 ("RetIbov", "Ibov_Ret"), ("ΔIBC", "dIBC_log")]
 
@@ -354,9 +358,12 @@ def capitulo2(neg, p):
     for m, chave_ in CASOS:
         d = n[(n["Announcement Date"].dt.strftime("%Y-%m") == m) & n["Company Name (Target/Issuer)"].str.contains(chave_)]
         r = d.iloc[0]
-        casos.append({"anuncio": m, "alvo": r["Company Name (Target/Issuer)"], "comprador": r["Company Name (Buyer/Investor)"],
-                      "setor": SETORES_PT.get(r["FactSet Sector (Target/Issuer)"], r["FactSet Sector (Target/Issuer)"]),
-                      "valor_usd_bi": r["valor"] / 1000, "selic_no_mes": p.loc[m, "Meta"]})
+        caso = {"anuncio": m, "alvo": r["Company Name (Target/Issuer)"], "comprador": r["Company Name (Buyer/Investor)"],
+                "setor": SETORES_PT.get(r["FactSet Sector (Target/Issuer)"], r["FactSet Sector (Target/Issuer)"]),
+                "valor_usd_bi": r["valor"] / 1000}
+        caso.update(AJUSTES_QUADRO_2_1.get(m, {}))
+        caso["selic_no_mes"] = p.loc[caso["anuncio"], "Meta"]
+        casos.append(caso)
     salvar(pd.DataFrame(casos), "quadro_2_1_operacoes_ilustrativas.csv", index=False)
     mes = n["Announcement Date"].dt.month.value_counts().sort_index()
     salvar(pd.DataFrame({"operacoes": mes, "pct_total": 100 * mes / N}), "sazonalidade_por_mes.csv")
@@ -427,9 +434,14 @@ def main():
         r["k"] = k; prin.append(r); hacs[k], plains[k] = h, pl
     P = pd.DataFrame(prin)
     P["p Holm"] = multipletests(P["p"], method="holm")[1]
-    P["variacao_pct_aprox"] = 100 * (np.exp(P["coef"]) - 1)
+    # O coeficiente é por ponto da Selic contínua, 100·ln(1 + Meta/100). Um ponto percentual da meta equivale a
+    # 1/(1 + Meta/100) ponto contínuo (cerca de 0,91 na média da amostra). O texto do TCC reporta o efeito por p.p.
+    fator_pp = 1 / (1 + p.loc[INI_PADRAO:FIM, "Meta"].mean() / 100)
+    P["variacao_pct_por_ponto_continuo"] = 100 * (np.exp(P["coef"]) - 1)
+    P["variacao_pct_por_pp_meta"] = 100 * (np.exp(P["coef"] * fator_pp) - 1)
     salvar(P, "tab_6_4_selic_por_defasagem.csv", index=False)
-    print("\n== Principal ==\n", P[["k", "coef", "ep_HAC", "p", "p Holm", "ic95_inf", "ic95_sup", "R2_aj", "variacao_pct_aprox"]].round(4).to_string(index=False))
+    print("\n== Principal ==\n", P[["k", "coef", "ep_HAC", "p", "p Holm", "ic95_inf", "ic95_sup", "R2_aj",
+                              "variacao_pct_por_ponto_continuo", "variacao_pct_por_pp_meta"]].round(4).to_string(index=False))
     t5 = hacs[K_PRINCIPAL].summary2().tables[1]
     salvar(t5, f"tab_6_5_coeficientes_k{K_PRINCIPAL}.csv")
     D = P[P["k"].isin([K_PRINCIPAL, K_ALTERNATIVO])][["k", "BG(6) p", "BP p", "RESET p", "JB p", "F meses p (HAC)"]]
